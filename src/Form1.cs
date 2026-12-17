@@ -1268,9 +1268,12 @@ public class Form1 : Office2007Form
 			dgv2.Rows.Clear();
 			foreach (KeyValuePair<string, int> kv in sorted)
 			{
-				int ri = dgv2.Rows.Add(kv.Key, kv.Value, topDetail[kv.Key]);
+				// 热点分析优先用当日题材相关消息（利好驱动），没有消息时退回到代表股+原因
+				string news = ZtApi.GetHotNews(kv.Key);
+				string hot = string.IsNullOrEmpty(news) ? topDetail[kv.Key] : news;
+				int ri = dgv2.Rows.Add(kv.Key, kv.Value, hot);
 				// 热点分析列很窄，完整说明放到悬停提示里
-				dgv2.Rows[ri].Cells[2].ToolTipText = topDetail[kv.Key];
+				dgv2.Rows[ri].Cells[2].ToolTipText = hot;
 				dgv2.Rows[ri].Cells[0].ToolTipText = kv.Key + "：" + kv.Value + " 只涨停";
 			}
 			tsPrg1.Visible = false;
@@ -1285,6 +1288,7 @@ public class Form1 : Office2007Form
 		string strDT = "";
 		string url = "http://flash-api.xuangubao.cn/api/pool/detail?pool_name=limit_up";
 		// 先把本次复盘要用的接口并发拉一遍（约 1 秒），后面的逐项调用就只解析不再等网络
+		ZtApi.PrefetchNews();
 		ZtApi.Prewarm(DateTime.Today);
 		Run(url);
 		ZTXX();

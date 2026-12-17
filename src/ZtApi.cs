@@ -1125,8 +1125,182 @@ namespace 简单复盘
 			return reasonObj;
 		}
 
-		private static string Wrap(List<JObject> rows)
+		#region 题材消息（7×24 快讯）
+
+		private static readonly object NewsLock = new object();
+		private static List<string[]> NewsItems = null;
+		private static DateTime NewsStamp = DateTime.MinValue;
+		private static int NewsLoading = 0;
+
+		private static readonly string[] NewsGoodWords = new string[]
 		{
+			"政策", "发布", "印发", "签约", "中标", "获批", "涨价", "提价", "突破", "合作",
+			"订单", "投资", "投产", "并购", "重组", "试点", "规划", "支持", "鼓励", "补贴",
+			"扩容", "量产", "落地", "增持", "扩产", "开工", "开工", "立项", "首发", "量产"
+		};
+
+		private static readonly string[] NewsBadWords = new string[]
+		{
+			"走低", "下跌", "跌停", "收评", "收盘", "下滑", "亏损", "减持", "调查", "处罚", "风险提示",
+			"异常波动", "股价异动", "澄清", "问询", "关注函", "监管", "立案", "退市",
+			"普涨", "跌回", "降价", "下调价格", "遇冷", "承压"
+		};
+
+		// 纯盘面描述（板块拉升、某股涨停）只作为兜底，优先级低于政策/订单类消息
+		private static readonly string[] NewsPanelWords = new string[]
+		{
+			"短线拉升", "直线拉升", "盘中", "涨停", "封板", "走强", "板块异动"
+		};
+
+		/// <summary>后台预取当日 7×24 快讯（同花顺），供「热点分析」列匹配题材消息。</summary>
+		public static void PrefetchNews()
+		{
+			if (NewsItems != null && (DateTime.Now - NewsStamp).TotalMinutes < 5.0)
+			{
+				return;
+			}
+			if (System.Threading.Interlocked.CompareExchange(ref NewsLoading, 1, 0) != 0)
+			{
+				return;
+			}
+			System.Threading.ThreadPool.QueueUserWorkItem(delegate(object state)
+			{
+				try
+				{
+					LoadNews();
+				}
+				catch
+				{
+				}
+				finally
+				{
+					System.Threading.Interlocked.Exchange(ref NewsLoading, 0);
+				}
+			});
+		}
+
+		private static void LoadNews()
+		{
+			List<string[]> list = new List<string[]>();
+			for (int page = 1; page <= 5; page++)
+			{
+				try
+				{
+					string url = "https://news.10jqka.com.cn/tapp/news/push/stock/?page=" + page + "&tag=&track=website&pagesize=100";
+					string html = HttpGet(url, "https://news.10jqka.com.cn/");
+					if (string.IsNullOrEmpty(html) || html.Length < 40)
+					{
+						break;
+					}
+					JObject root = JObject.Parse(html);
+					JArray arr = root["data"] == null ? null : root["data"]["list"] as JArray;
+					if (arr == null || arr.Count == 0)
+					{
+						break;
+					}
+					foreach (JToken t in arr)
+					{
+						JObject o = t as JObject;
+						if (o == null)
+						{
+							continue;
+						}
+						string title = Str(o["title"]);
+						if (title.Length < 6)
+						{
+							continue;
+						}
+						long ct = (long)Num(o["ctime"]);
+						string tm = "";
+						if (ct > 0)
+						{
+							try
+							{
+								tm = new DateTime(1970, 1, 1, 8, 0, 0).AddSeconds(ct).ToString("HH:mm");
+							}
+							catch
+							{
+							}
+						}
+						list.Add(new string[] { title, tm });
+					}
+				}
+				catch
+				{
+					break;
+				}
+			}
+			lock (NewsLock)
+			{
+				NewsItems = list;
+				NewsStamp = DateTime.Now;
+			}
+		}
+
+		/// <summary>按题材关键词在快讯里找一条最像「利好驱动」的消息，找不到返回 null。</summary>
+		public static string GetHotNews(string theme)
+		{
+			List<string[]> items;
+			lock (NewsLock)
+			{
+				items = NewsItems;
+			}
+			if (items == null || items.Count == 0 || string.IsNullOrEmpty(theme) || theme == "其他")
+			{
+				return null;
+			}
+			string fallback = null;
+			foreach (string[] it in items)
+			{
+				string title = it[0];
+				if (title.IndexOf(theme) < 0)
+				{
+					continue;
+				}
+				bool bad = false;
+				foreach (string w in NewsBadWords)
+				{
+					if (title.IndexOf(w) >= 0)
+					{
+						bad = true;
+						break;
+					}
+				}
+				if (bad)
+				{
+					continue;
+				}
+				string text = (it[1].Length > 0 ? (it[1] + " ") : "") + title;
+				bool panel = false;
+				foreach (string w in NewsPanelWords)
+				{
+					if (title.IndexOf(w) >= 0)
+					{
+						panel = true;
+						break;
+					}
+				}
+				if (!panel)
+				{
+					foreach (string w in NewsGoodWords)
+					{
+						if (title.IndexOf(w) >= 0)
+						{
+							return text;
+						}
+					}
+				}
+				if (fallback == null)
+				{
+					fallback = text;
+				}
+			}
+			return fallback;
+		}
+
+		#endregion
+
+		private static string Wrap(List<JObject> rows)		{
 			JArray arr = new JArray();
 			foreach (JObject o in rows)
 			{

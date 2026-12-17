@@ -6,6 +6,23 @@
 本项目在程序内部把这些请求改接为**东方财富 / 同花顺 / 通达信**仍在服务的公开接口，
 界面、列、排序、按钮、导出 Excel 的操作方式全部保持原样。
 
+## 最新版本：v9（2026-12-17）
+
+下载运行包 👉 [**simple-fupan-fix_v9_20261217.zip**](https://github.com/Verborgen/simple-fupan-fix/releases/tag/v9)（5,132,690 字节）
+
+```
+sha256  dd11104ee8be7dc5d7b6ae1c6173da6d5de9b7c297174bd05dd859125d605597
+```
+
+本版改动：
+
+- **修 exe 文件图标丢失**：之前重建工程时只迁移了窗口图标，漏了项目级 `ApplicationIcon`，
+  资源管理器里显示的是 .NET 默认空白窗体图标。现已从原版资源提取 64×64 图标（`src/app.ico`）并编入 exe。
+- 依赖 DLL 引用从写死的 `D:\Program Files\简单复盘免费版\` 改为工程内相对路径 `lib\xxx.dll`。
+- 功能、数据口径与 v8 完全一致（涨跌停板、四个龙虎榜页签、表头家数对齐、复盘提速均未改动）。
+
+替换后若桌面 / 任务栏仍显示旧图标，是 Windows 图标缓存，执行 `ie4uinit.exe -show` 或重启「Windows 资源管理器」。
+
 ## 目录结构
 
 ```
@@ -45,13 +62,19 @@ cd src
 dotnet build
 ```
 
-`src/简单复盘.csproj` 里 6 个第三方 DLL 通过 `HintPath` 指向软件安装目录：
+`src/简单复盘.csproj` 里 6 个第三方 DLL 通过 `HintPath` 以相对路径引用，放在工程下的 `lib\` 目录：
 
 ```
-D:\Program Files\简单复盘免费版\*.dll
+src\lib\Aspose.Cells.dll
+src\lib\ChnCharInfo.dll
+src\lib\DevComponents.DotNetBar.Schedule.dll
+src\lib\DevComponents.DotNetBar.SuperGrid.dll
+src\lib\DevComponents.DotNetBar2.dll
+src\lib\Newtonsoft.Json.dll
 ```
 
-安装路径不同时改这几行即可。产物在 `src/bin/Debug/net48/简单复盘.exe`，
+这些 DLL 可从 `dist/` 复制过来。exe 文件图标来自 `src/app.ico`（csproj 中 `<ApplicationIcon>app.ico</ApplicationIcon>`）。
+产物在 `src/bin/Debug/net48/简单复盘.exe`，
 运行需要把安装目录的依赖 dll 与 `简单复盘.exe.config`、`jdfpConfig.ini`、`License.lic` 放在同一目录。
 
 详细说明见 `src/编译说明.txt`。
@@ -73,6 +96,7 @@ D:\Program Files\简单复盘免费版\*.dll
 
 ## 变更记录
 
+- v9：修 exe 文件图标丢失（补回 `ApplicationIcon` + 64×64 `app.ico`）；依赖 DLL 改工程内 `lib\` 相对路径
 - v8：修复点「复盘」按钮卡 5 秒（并发预热、每域名并发连接 2→32、15 秒请求缓存、超时 15s→7s）
 - v7：顶部涨跌停/炸板家数改为与列表同口径，解决条数对不上
 - v6：跌停板、炸板支持历史日期

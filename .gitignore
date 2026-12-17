@@ -1,0 +1,14 @@
+# 编译产物
+bin/
+obj/
+*.pdb
+*.user
+*.suo
+src/.vs/
+
+# 运行配置与授权文件，不上传
+jdfpConfig.ini
+License.lic
+
+# 临时压缩包
+*.zip

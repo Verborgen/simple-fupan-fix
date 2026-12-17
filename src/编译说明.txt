@@ -1,0 +1,59 @@
+简单复盘 3.18.0 —— 失效接口修复版 源码（第七版，2026-12-17）
+================================================
+
+一、这是什么
+原程序（简单复盘 3.18.0，.NET WinForms，x86）的第三方接口全部停服，多个页签空白。
+这份源码是把原程序反编译后重建的可编译工程，界面、控件、列、事件名与原版保持一致，
+只把失效接口的请求在程序内部改接成东方财富 / 同花顺 / 通达信的现有接口。
+
+二、怎么编译
+1) 需要：Windows + .NET SDK（6.0 及以上都行，目标框架是 net48，需装 .NET Framework 4.8 开发包）。
+2) 本工程用 SDK 风格 csproj，依赖的第三方 DLL 直接从软件安装目录引用，
+   路径写在 简单复盘.csproj 里的 HintPath：
+       D:\Program Files\简单复盘免费版\Aspose.Cells.dll 等 6 个
+   如果安装目录不同，把这 6 行 HintPath 改成你的实际路径即可。
+3) 在源码目录执行：
+       dotnet build
+   产物：bin\Debug\net48\简单复盘.exe
+4) 要让程序独立跑起来，把 bin\Debug\net48 里的 exe 连同安装目录的下面这些文件放同一目录：
+       Aspose.Cells.dll、ChnCharInfo.dll、DevComponents.DotNetBar.Schedule.dll、
+       DevComponents.DotNetBar.SuperGrid.dll、DevComponents.DotNetBar2.dll、
+       Newtonsoft.Json.dll、System.Buffers.dll、System.Memory.dll、
+       System.Numerics.Vectors.dll、System.Resources.Extensions.dll、
+       System.Runtime.CompilerServices.Unsafe.dll、简单复盘.exe.config
+       jdfpConfig.ini、License.lic（这两个必须保留原文件，不能覆盖）
+
+三、相比原版改了哪些文件
+1) ZtApi.cs（新增，约 1000 行）—— 涨跌停板适配层
+   在 Form1 的 GetSouyie / GetRQ / GetHttpWebRequest 三个入口最前面拦截含 xuangubao 的 URL：
+     /api/pool/detail?pool_name=limit_up|limit_down|limit_up_broken → 东财涨停/跌停/炸板池（支持历史 date）
+     /api/market_indicator/line?fields=... → 涨跌家数 / 涨跌停家数 / 炸板数
+     /api/surge_stock/ → 空结构兜底
+   要点：
+     · 涨停补 ST：东财涨停池不返回 ST，用同花顺 limit_up_pool（filter=HS,GEM2STAR,ST）补齐名称含 ST 的
+     · 跌停补全：东财跌停池当日只给 8 只，另外用东财 clist 跌幅榜（pz=400&po=0&fid=f3）
+       按各板块跌停价逐只核算（主板 10%、ST 5%、创业板/科创板 20%、北交所 30%），
+       收盘封住/盘中打开的用 break_limit_up_times 0/1 区分
+     · 历史日期：跌停、炸板放开 date 限制（东财 DTPool 必须用 sort=fund:asc，否则返回空）
+     · GetStatText(date)：顶部「涨停/跌停/炸板」家数，与列表同一套算法（第七版新增）
+
+2) LhbApi.cs（新增，约 700 行）—— 四个龙虎榜页签适配层
+   在 Form1 的 GetApi / PostApp / GetYouZi / GetYouZiName / reLHB 五处拦截：
+     longhuvip / kaipanla / eq.10jqka / page.tdx 的请求 →
+     东财 RPT_BILLBOARD_DAILYDETAILSBUY|SELL（营业部明细）、同花顺板块榜、通达信游资列表
+
+3) Form1.cs（原文件，改 6 处）
+     · 上面 8 个入口各插入 1 行 ZtApi/LhbApi 拦截
+     · ZTXX()：顶部统计文字改为调用 ZtApi.GetStatText(dti1.Value)
+     · 3 处 limit_up_pool 的 URL filter 加上 ST
+     · toolStripStatusLabel2.Text → 「2026.12修复免费版-飞歌」
+
+四、其它源码文件
+均为原程序反编译得到的模型类与窗体（zTClass、dtClass、zaBanClass、lhbClass、
+Form1~Form6、frmWeb、HttpHelper 等），未做改动，只是为了让工程能编译而重建。
+
+五、已知限制
+  · 历史日期没有公开的「上涨/下跌家数」，顶部上涨/下跌始终是当日数字。
+  · 历史日期的跌停只有东财跌停池一个来源（不含当日那种跌幅榜补齐的 ST 与开板部分）。
+  · 游资动向的数据颗粒度是营业部（席位），原版的知名游资档案库已停服，无替代源。
+  · 「开盘啦涨停分析」页（GetPlateInfo）依赖 longhuvip，仍为空表，未修。

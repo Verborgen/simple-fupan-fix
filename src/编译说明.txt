@@ -1,4 +1,4 @@
-简单复盘 3.18.0 —— 失效接口修复版 源码（第七版，2026-12-17）
+简单复盘 3.18.0 —— 失效接口修复版 源码（第九版，2026-12-17）
 ================================================
 
 一、这是什么
@@ -8,14 +8,16 @@
 
 二、怎么编译
 1) 需要：Windows + .NET SDK（6.0 及以上都行，目标框架是 net48，需装 .NET Framework 4.8 开发包）。
-2) 本工程用 SDK 风格 csproj，依赖的第三方 DLL 直接从软件安装目录引用，
-   路径写在 简单复盘.csproj 里的 HintPath：
-       D:\Program Files\简单复盘免费版\Aspose.Cells.dll 等 6 个
-   如果安装目录不同，把这 6 行 HintPath 改成你的实际路径即可。
-3) 在源码目录执行：
+2) 本工程用 SDK 风格 csproj，依赖的第三方 DLL 放在工程下的 lib\ 目录，HintPath 写成 lib\xxx.dll（相对路径）。
+   把下列 DLL 从程序目录（或 dist\）复制到 lib\ 即可编译：
+       Aspose.Cells.dll、ChnCharInfo.dll、DevComponents.DotNetBar.Schedule.dll、
+       DevComponents.DotNetBar.SuperGrid.dll、DevComponents.DotNetBar2.dll、Newtonsoft.Json.dll
+3) exe 文件图标来自工程根目录的 app.ico（csproj 里 <ApplicationIcon>app.ico</ApplicationIcon>）。
+   第九版新增：之前漏了这一项，导致 exe 在资源管理器里显示 .NET 默认的空白窗体图标。
+4) 在源码目录执行：
        dotnet build
    产物：bin\Debug\net48\简单复盘.exe
-4) 要让程序独立跑起来，把 bin\Debug\net48 里的 exe 连同安装目录的下面这些文件放同一目录：
+5) 要让程序独立跑起来，把 bin\Debug\net48 里的 exe 连同安装目录的下面这些文件放同一目录：
        Aspose.Cells.dll、ChnCharInfo.dll、DevComponents.DotNetBar.Schedule.dll、
        DevComponents.DotNetBar.SuperGrid.dll、DevComponents.DotNetBar2.dll、
        Newtonsoft.Json.dll、System.Buffers.dll、System.Memory.dll、

@@ -8,7 +8,7 @@
 
 ## 最新版本：v10（2026-12-17）
 
-下载运行包 👉 [**simple-fupan-fix_v10_20261217.zip**](https://github.com/Verborgen/simple-fupan-fix/releases/tag/v10)（5,135,862 字节）
+下载运行包 👉 [**jiandan-fupan_v10.zip**](https://github.com/Verborgen/simple-fupan-fix/releases/tag/v10)（5,135,862 字节）
 
 ```
 sha256  6d5079823a2e8762c6d44666ac8b6ae6a139fc701721f0a661fc1dd45e4ce147

@@ -1195,80 +1195,83 @@ public class Form1 : Office2007Form
 
 	private void rdbktj()
 	{
-		DataTable dataTable = new DataTable();
-		dataTable.Columns.Add(new DataColumn("涨停原因", typeof(string)));
-		dataTable.Columns.Add(new DataColumn("数量", typeof(int)));
-		dataTable.Columns.Add(new DataColumn("热点分析", typeof(string)));
-		List<string> list = new List<string>();
-		foreach (DataRow row in QDt.Rows)
-		{
-			string[] array = row.ItemArray[3].ToString().Split('+');
-			list.Add(array[0]);
-		}
-		foreach (IGrouping<string, string> item in (from n in list
-			group n by n into newlst
-			orderby newlst.Count() descending
-			select newlst).ToList())
-		{
-			for (int i = 0; i < QDt.Rows.Count; i++)
-			{
-				string[] array2 = QDt.Rows[i].ItemArray[3].ToString().Split('+');
-				if (item.Key.ToString().Equals(array2[0]))
-				{
-					DataRow dataRow = dataTable.NewRow();
-					dataRow["涨停原因"] = item.Key;
-					dataRow["数量"] = item.Count();
-					dataRow["热点分析"] = QDt.Rows[i].ItemArray[15];
-					dataTable.Rows.Add(dataRow);
-					break;
-				}
-			}
-		}
-		dgv2.Rows.Clear();
-		foreach (DataRow row2 in dataTable.Rows)
-		{
-			dgv2.Rows.Add(row2.ItemArray);
-		}
+		// 原来这里和各处各算一套（按前两个字模糊合并、再 distinct），
+		// 会造成右侧「数量」重复计数、和左侧题材对不上。统一走 bkTj 的口径。
+		bkTj();
 	}
 
 	private void bkTj()
 	{
 		try
 		{
-			DataTable dataTable = new DataTable();
-			dataTable.Columns.Add(new DataColumn("涨停原因", typeof(string)));
-			dataTable.Columns.Add(new DataColumn("数量", typeof(int)));
-			dataTable.Columns.Add(new DataColumn("热点分析", typeof(string)));
+			// 按「涨停原因」第一段（题材）分组：
+			//   数量 = 该题材当日涨停家数（严格按题材相同计数，不再按前两个字模糊合并）
+			//   热点分析 = 该题材里连板最高的代表股 + 它的完整涨停原因
+			List<string> themes = new List<string>();
+			Dictionary<string, int> counts = new Dictionary<string, int>();
+			Dictionary<string, int> topBoard = new Dictionary<string, int>();
+			Dictionary<string, string> topDetail = new Dictionary<string, string>();
 			foreach (DataGridViewRow item in (IEnumerable)dgv1.Rows)
 			{
 				if (item.Cells[3].Value == null)
 				{
 					continue;
 				}
-				int num = 0;
-				foreach (DataGridViewRow item2 in (IEnumerable)dgv1.Rows)
+				string full = item.Cells[3].Value.ToString();
+				string theme = full.Split('+')[0].Trim();
+				if (theme.Length == 0)
 				{
-					if (item2.Cells[3].Value != null && item.Cells[3].Value.ToString().Substring(0, 2).Equals(item2.Cells[3].Value.ToString().Substring(0, 2)))
-					{
-						num++;
-					}
+					continue;
 				}
-				string[] array = item.Cells[3].Value.ToString().Split('+');
-				DataRow dataRow = dataTable.NewRow();
-				dataRow["涨停原因"] = array[0];
-				dataRow["数量"] = num;
-				dataRow["热点分析"] = item.Cells[15].Value;
-				dataTable.Rows.Add(dataRow);
+				if (!counts.ContainsKey(theme))
+				{
+					counts.Add(theme, 0);
+					topBoard.Add(theme, -1);
+					topDetail.Add(theme, "");
+					themes.Add(theme);
+				}
+				counts[theme] = counts[theme] + 1;
+				int board;
+				if (!int.TryParse(Convert.ToString(item.Cells[2].Value), out board))
+				{
+					board = 0;
+				}
+				string name = Convert.ToString(item.Cells[1].Value);
+				string detail = Convert.ToString(item.Cells[14].Value);
+				if (string.IsNullOrEmpty(detail))
+				{
+					detail = full;
+				}
+				if (detail.StartsWith(theme))
+				{
+					detail = detail.Substring(theme.Length).TrimStart('+');
+				}
+				if (board > topBoard[theme])
+				{
+					topBoard[theme] = board;
+					topDetail[theme] = ((detail.Length == 0) ? (name + " " + board + "板") : (name + " " + board + "板：" + detail));
+				}
 			}
-			DataTable dataTable2 = new DataView(dataTable).ToTable(true, "涨停原因", "数量", "热点分析");
-			dataTable2.Copy();
-			DataView defaultView = dataTable2.DefaultView;
-			defaultView.Sort = "数量 DESC";
-			DataTable dataTable3 = defaultView.ToTable();
-			dgv2.Rows.Clear();
-			foreach (DataRow row in dataTable3.Rows)
+			List<KeyValuePair<string, int>> sorted = new List<KeyValuePair<string, int>>();
+			foreach (string theme in themes)
 			{
-				dgv2.Rows.Add(row.ItemArray);
+				sorted.Add(new KeyValuePair<string, int>(theme, counts[theme]));
+			}
+			sorted.Sort(delegate(KeyValuePair<string, int> a, KeyValuePair<string, int> b)
+			{
+				if (a.Value != b.Value)
+				{
+					return b.Value - a.Value;
+				}
+				return topBoard[b.Key] - topBoard[a.Key];
+			});
+			dgv2.Rows.Clear();
+			foreach (KeyValuePair<string, int> kv in sorted)
+			{
+				int ri = dgv2.Rows.Add(kv.Key, kv.Value, topDetail[kv.Key]);
+				// 热点分析列很窄，完整说明放到悬停提示里
+				dgv2.Rows[ri].Cells[2].ToolTipText = topDetail[kv.Key];
+				dgv2.Rows[ri].Cells[0].ToolTipText = kv.Key + "：" + kv.Value + " 只涨停";
 			}
 			tsPrg1.Visible = false;
 		}
@@ -1657,8 +1660,33 @@ public class Form1 : Office2007Form
 		rtxt1.Text = "";
 		if (e.ColumnIndex >= 0 && e.RowIndex >= 0 && dgv2.Rows.Count > 0)
 		{
-			string text = dgv2.Rows[e.RowIndex].Cells[0].Value.ToString();
-			rtxt1.Text = text + ": " + dgv2.Rows[e.RowIndex].Cells[2].Value;
+			string text = Convert.ToString(dgv2.Rows[e.RowIndex].Cells[0].Value);
+			string hot = Convert.ToString(dgv2.Rows[e.RowIndex].Cells[2].Value);
+			string cnt = Convert.ToString(dgv2.Rows[e.RowIndex].Cells[1].Value);
+			rtxt1.Text = text + ": " + cnt + " 只  " + hot;
+			// 联动左侧涨停板：把该题材下的股票全部选中，并滚动到第一只
+			dgv1.MultiSelect = true;
+			dgv1.ClearSelection();
+			int first = -1;
+			foreach (DataGridViewRow item in (IEnumerable)dgv1.Rows)
+			{
+				if (item.Cells[3].Value == null)
+				{
+					continue;
+				}
+				if (item.Cells[3].Value.ToString().Split('+')[0].Trim() == text)
+				{
+					item.Selected = true;
+					if (first < 0)
+					{
+						first = item.Index;
+					}
+				}
+			}
+			if (first >= 0)
+			{
+				dgv1.FirstDisplayedScrollingRowIndex = first;
+			}
 		}
 	}
 

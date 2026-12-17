@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
@@ -158,6 +159,23 @@ namespace 简单复盘
 				}
 			}
 
+			// 涨停池里的 hybk 是东财的缩写行业名（如「房地产开」），
+			// 另外取一次批量行情里的 f100 拿到完整行业名（如「房地产开发」）。
+			Dictionary<string, JObject> quoteMap = null;
+			if (emRows != null && emRows.Count > 0)
+			{
+				List<string> codes = new List<string>();
+				foreach (JObject em in emRows)
+				{
+					string c = Str(em["c"]);
+					if (c.Length > 0)
+					{
+						codes.Add(c);
+					}
+				}
+				quoteMap = GetQuotes(codes);
+			}
+
 			List<JObject> result = new List<JObject>();
 			HashSet<string> used = new HashSet<string>();
 
@@ -196,6 +214,15 @@ namespace 简单复盘
 					}
 					string reason = ths == null ? "" : Str(ths["reason_type"]);
 					string industry = Str(em["hybk"]);
+					JObject quote;
+					if (quoteMap != null && quoteMap.TryGetValue(code, out quote))
+					{
+						string fullIndustry = Str(quote["f100"]);
+						if (fullIndustry.Length > 0)
+						{
+							industry = fullIndustry;
+						}
+					}
 					item["surge_reason"] = BuildReason(code, reason, industry);
 					result.Add(item);
 				}
@@ -827,7 +854,7 @@ namespace 简单复盘
 						}
 						sb.Append(codes[j].StartsWith("6") ? "1." : "0.").Append(codes[j]);
 					}
-					string url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=" + sb + "&fields=f2,f3,f8,f12,f20,f21";
+					string url = "https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=" + sb + "&fields=f2,f3,f8,f12,f20,f21,f100";
 					JArray diff = null;
 					for (int attempt = 0; attempt < 2 && diff == null; attempt++)
 					{
@@ -1073,10 +1100,22 @@ namespace 简单复盘
 			{
 				main = "其他";
 			}
+			// 板块名只取涨停原因的第一段（原版这里就是板块/题材名，不是整串原因），
+			// 完整原因放在 stock_reason 里给「涨停分析」列。
+			string theme = main;
+			int cut = main.IndexOf('+');
+			if (cut > 0)
+			{
+				theme = main.Substring(0, cut);
+			}
+			if (string.IsNullOrEmpty(theme))
+			{
+				theme = "其他";
+			}
 			JObject plate = new JObject();
 			plate["plate_id"] = 0;
-			plate["plate_name"] = main;
-			plate["plate_reason"] = industry;
+			plate["plate_name"] = theme;
+			plate["plate_reason"] = string.IsNullOrEmpty(industry) ? "" : industry;
 			JArray plates = new JArray();
 			plates.Add(plate);
 			JObject reasonObj = new JObject();

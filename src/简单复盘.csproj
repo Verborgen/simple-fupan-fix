@@ -1,11 +1,42 @@
 <Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
-<PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><UseWindowsForms>true</UseWindowsForms><PlatformTarget>x86</PlatformTarget><EnableDefaultCompileItems>true</EnableDefaultCompileItems><GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources><AssemblyName>简单复盘</AssemblyName><RootNamespace>简单复盘</RootNamespace><ApplicationIcon>app.ico</ApplicationIcon><NoWarn>CS0169;CS0414;CS0649;CS0108;CS0114;CS0162;CS0219;SYSLIB0011</NoWarn></PropertyGroup>
-<ItemGroup><PackageReference Include="System.Resources.Extensions" Version="7.0.0" /></ItemGroup>
-<ItemGroup><Reference Include="System.Windows.Forms.DataVisualization" /><Reference Include="System.Management" /><Reference Include="System.Web" /><Reference Include="Microsoft.CSharp" /></ItemGroup>
-<ItemGroup><Reference Include="Aspose.Cells"><HintPath>lib\Aspose.Cells.dll</HintPath></Reference>
-<Reference Include="ChnCharInfo"><HintPath>lib\ChnCharInfo.dll</HintPath></Reference>
-<Reference Include="DevComponents.DotNetBar.Schedule"><HintPath>lib\DevComponents.DotNetBar.Schedule.dll</HintPath></Reference>
-<Reference Include="DevComponents.DotNetBar.SuperGrid"><HintPath>lib\DevComponents.DotNetBar.SuperGrid.dll</HintPath></Reference>
-<Reference Include="DevComponents.DotNetBar2"><HintPath>lib\DevComponents.DotNetBar2.dll</HintPath></Reference>
-<Reference Include="Newtonsoft.Json"><HintPath>lib\Newtonsoft.Json.dll</HintPath></Reference></ItemGroup>
+  <PropertyGroup>
+    <AssemblyName>简单复盘</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>True</UseWindowsForms>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>11.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="DevComponents.DotNetBar2"><HintPath>lib\DevComponents.DotNetBar2.dll</HintPath></Reference>
+    <Reference Include="System.Data" />
+    <Reference Include="System.Windows.Forms.DataVisualization" />
+    <Reference Include="DevComponents.DotNetBar.SuperGrid"><HintPath>lib\DevComponents.DotNetBar.SuperGrid.dll</HintPath></Reference>
+    <Reference Include="Aspose.Cells"><HintPath>lib\Aspose.Cells.dll</HintPath></Reference>
+    <Reference Include="System.Core" />
+    <Reference Include="Newtonsoft.Json"><HintPath>lib\Newtonsoft.Json.dll</HintPath></Reference>
+    <Reference Include="ChnCharInfo"><HintPath>lib\ChnCharInfo.dll</HintPath></Reference>
+    <Reference Include="System.Management" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Web" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Remove="**\*.resx" />
+    <EmbeddedResource Include="obj_resources\*.resources">
+      <LogicalName>%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="live\**\*.cs" />
+    <Compile Remove="bin\**\*.cs" />
+    <Compile Remove="obj\**\*.cs" />
+  </ItemGroup>
 </Project>

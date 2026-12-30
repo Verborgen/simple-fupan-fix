@@ -7,7 +7,7 @@ namespace ns0;
 [Guid("41904400-BE18-11D3-A28B-00104BD35090")]
 [CompilerGenerated]
 [TypeIdentifier]
-public interface IWshShell3 : IWshShell2
+public interface IWshShell3 : IWshShell2, IWshShell
 {
 	void _VtblGap1_4();
 
